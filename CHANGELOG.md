@@ -1,5 +1,13 @@
 # Change Log
 
+## v0.1.13
+
+ - bug fix: view engine - the first render after a page is (re)compiled from pug now gets
+   `extapi` ( `i18n`, `intlbase`, ... ) like the precompiled branch does. it was called with
+   `opt` only, so pages using `i18n()` failed once ( `i18n is not a function` ) right after
+   a deploy or a source change, then rendered fine on the next request.
+
+
 ## v0.1.12
 
  - bug fix: the published layout is back to `dist/` ( `dist/main.js`, `dist/view/pug.js`, ... ),
