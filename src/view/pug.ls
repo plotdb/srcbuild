@@ -89,7 +89,10 @@ pug-view-engine = (options) ->
             .then -> delete depcache[src]
         .then -> pugcache{}[desv] <<< {js: reload(desv), mtime: lc.mtime}
         .then ->
-          ret = pugcache[desv].js(opt)
+          # pass extapi ( i18n, intlbase, ... ) as in the precompiled branch above; otherwise the first render after a rebuild lacks them
+          ret = pugcache[desv].js({} <<< opt <<< {
+            filename: src, basedir: opt.basedir, doctype: \html, compileDebug: false
+          } <<< extapi)
           if lc.dev => log src, opt, (Date.now! - start-time), 'from pug', lc.is-cached
           cb null, ret
         .catch (err) ->

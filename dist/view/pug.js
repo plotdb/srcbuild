@@ -127,8 +127,8 @@ pugViewEngine = function(options){
         var ref$;
         return ref$ = pugcache[desv] || (pugcache[desv] = {}), ref$.js = reload(desv), ref$.mtime = lc.mtime, ref$;
       }).then(function(){
-        var ret;
-        ret = pugcache[desv].js(opt);
+        var ret, ref$;
+        ret = pugcache[desv].js(import$((ref$ = import$({}, opt), ref$.filename = src, ref$.basedir = opt.basedir, ref$.doctype = 'html', ref$.compileDebug = false, ref$), extapi));
         if (lc.dev) {
           log(src, opt, Date.now() - startTime, 'from pug', lc.isCached);
         }
