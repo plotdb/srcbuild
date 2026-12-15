@@ -27,14 +27,16 @@ pugbuild = function(opt){
   this.bundler = opt.bundler;
   this.store = opt.store || null;
   this.urlrefs = {};
-  this.init(import$({
+  opt = import$({
     srcdir: 'src/pug',
     desdir: 'static'
-  }, opt));
+  }, opt);
+  this.initVars(opt);
   this.viewdir = path.normalize(path.join(this.base, opt.viewdir || '.view'));
   this._noView = opt.noView || false;
   this._buildIntl = opt.buildIntl != null ? opt.buildIntl : true;
   this.checkLibpug();
+  this.initAdapter(opt);
   return this;
 };
 pugbuild.prototype = import$(Object.create(base.prototype), {
