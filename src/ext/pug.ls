@@ -24,11 +24,19 @@ pugbuild = (opt={}) ->
   # memory alone leaves them empty after a warm start - which is exactly when the first
   # edit needs them.
   @urlrefs = {}
-  @init({srcdir: 'src/pug', desdir: 'static'} <<< opt)
+  opt = {srcdir: 'src/pug', desdir: 'static'} <<< opt
+  # `init` is `init-vars` + `init-adapter`, and `init-adapter` runs the initial scan
+  # synchronously - it calls `build` before the constructor gets any further. so the two
+  # halves are called separately here, with everything `build` reads set in between:
+  # `@base` only exists after `init-vars`, while `@viewdir` / `@_build-intl` set after
+  # `init-adapter` would still be undefined for that first build - which is why a cold
+  # start used to emit no intl pages at all until something changed on disk.
+  @init-vars opt
   @viewdir = path.normalize(path.join(@base, opt.viewdir or '.view'))
   @_no-view = opt.no-view or false
   @_build-intl = if opt.build-intl? => opt.build-intl else true
   @check-libpug!
+  @init-adapter opt
   @
 
 pugbuild.prototype = Object.create(base.prototype) <<< do

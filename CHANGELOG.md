@@ -1,5 +1,29 @@
 # Change Log
 
+## v0.1.14
+
+ - bug fix: a cold start now emits the intl variants ( `static/intl/<lng>/...`,
+   `.view/intl/<lng>/...` ) again. `init` is `init-vars` + `init-adapter`, and
+   `init-adapter` runs the initial scan synchronously - it reaches `build` before the
+   constructor gets any further, so `@viewdir` / `@_no-view` / `@_build-intl`, all set
+   on the lines after it, were still undefined for that first build and `build-intl`
+   read as off. nothing changed on disk after a deploy, so nothing ever rebuilt them:
+   @zbryikt/template's `static/intl/` had been stale since 2022. the two halves are
+   called separately now, with those flags set in between ( `@viewdir` cannot simply
+   move up: it needs `@base`, which `init-vars` is what sets ).
+ - i18next 19.9.2 -> 26.7.2, plus i18next-fs-backend 2.7.4 and
+   i18next-http-middleware 3.11.2. 19.x carried a deepExtend prototype-corruption
+   advisory ( fixed in 26.3.4 ) that every dependent inherited. rendered output is
+   unchanged: @zbryikt/template's pages - compile-time `:i18n` filter, runtime `i18n()`,
+   `i18n.language()`, `intlbase()`, plus every `static/intl/<lng>/` variant - come out
+   byte for byte identical under 19.9.2, 26.7.2 and 27.2.13, as do `req.language` from
+   `i18next-http-middleware` and `changeLanguage()` when handed an array
+   ( `@i18n.options.fallbackLng` ), which is how this package calls it.
+   one behaviour did change upstream: `t('ns:key')` no longer splits on `:` when the key
+   part contains a space, so that natural-language keys can hold a colon. keys without
+   spaces are unaffected; pass `{nsSeparator: ':'}` where the old reading is wanted.
+
+
 ## v0.1.13
 
  - bug fix: view engine - the first render after a page is (re)compiled from pug now gets
