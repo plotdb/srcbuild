@@ -60,7 +60,7 @@ pugViewEngine = function(options){
     return logger.debug(f.replace(opt.basedir, '') + " served in " + t + "ms (" + type + (cache ? ' cached' : '') + ")");
   };
   return function(src, opt, cb){
-    var lc, intl, ref$, desv, desh, startTime, mtimeSrc, mtime, ret, e;
+    var lc, intl, ref$, desv, desh, startTime, mtimeSrc, mtime, rdesv, ret, e;
     lc = {
       isCached: false
     };
@@ -80,14 +80,15 @@ pugViewEngine = function(options){
       if (!(mtime != null) || mtimeSrc - mtime > 0) {
         throw new Error("src dirty");
       }
-      if (!lc.useCache || !pugcache[desv] || mtime - pugcache[desv].mtime > 0) {
-        ret = pugcache[desv] = {
-          js: reload(desv),
+      rdesv = fs.realpathSync(desv);
+      if (!lc.useCache || !pugcache[rdesv] || mtime - pugcache[rdesv].mtime > 0) {
+        ret = pugcache[rdesv] = {
+          js: reload(rdesv),
           mtime: mtime
         };
       } else {
         lc.isCached = true;
-        ret = pugcache[desv];
+        ret = pugcache[rdesv];
       }
       if (!ret.js) {
         throw new Error('');
@@ -125,10 +126,11 @@ pugViewEngine = function(options){
         });
       }).then(function(){
         var ref$;
-        return ref$ = pugcache[desv] || (pugcache[desv] = {}), ref$.js = reload(desv), ref$.mtime = lc.mtime, ref$;
+        rdesv = fs.realpathSync(desv);
+        return ref$ = pugcache[rdesv] || (pugcache[rdesv] = {}), ref$.js = reload(rdesv), ref$.mtime = lc.mtime, ref$;
       }).then(function(){
         var ret, ref$;
-        ret = pugcache[desv].js(import$((ref$ = import$({}, opt), ref$.filename = src, ref$.basedir = opt.basedir, ref$.doctype = 'html', ref$.compileDebug = false, ref$), extapi));
+        ret = pugcache[rdesv].js(import$((ref$ = import$({}, opt), ref$.filename = src, ref$.basedir = opt.basedir, ref$.doctype = 'html', ref$.compileDebug = false, ref$), extapi));
         if (lc.dev) {
           log(src, opt, Date.now() - startTime, 'from pug', lc.isCached);
         }
