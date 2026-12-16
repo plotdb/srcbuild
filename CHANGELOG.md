@@ -1,5 +1,17 @@
 # Change Log
 
+## master
+
+ - tweaks:
+   - `npm audit fix`: semver 6.3.1 -> 6.3.2 ( ReDoS in range parsing ), browserify
+     17.0.0 -> 17.0.1. 10 advisories down to 9 ( 4 low, 5 moderate ). the rest are
+     glob / minimatch reached only through browserify's CLI and stylus's `@import`
+     globbing, neither of which takes outside input.
+   - `engines.node` `>=10.14.1` -> `>=22`, and drop `engines.npm`. the old floor had
+     been wrong for years - stylus 0.64 needs node 16 and jsdom 26 ( devDependency )
+     needs 18, so a node 10 install never actually worked - and 18 / 20 are both out
+     of maintenance now, so 22 is the oldest line still getting security fixes.
+
 ## v0.1.14
 
  - bug fix: a cold start now emits the intl variants ( `static/intl/<lng>/...`,

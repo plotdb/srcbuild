@@ -24,8 +24,7 @@
     "url": "https://github.com/plotdb/srcbuild"
   },
   "engines": {
-    "node": ">=10.14.1",
-    "npm": ">=6.4.1"
+    "node": ">=22"
   },
   "dependencies": {
     "@loadingio/debounce.js": "^1.0.1",
