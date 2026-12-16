@@ -49,16 +49,24 @@ pug-view-engine = (options) ->
       mtime = +fs.stat-sync(desv).mtime
       # src file is newer - we should rebuild precompiled js
       if !(mtime?) or mtime-src - mtime > 0 => throw new Error("src dirty")
+      # `viewdir` may be a symlink that a deploy swaps to a new release. node caches
+      # request string -> resolved filename in `Module._pathCache`, so after the swap
+      # `require.resolve(desv)` still names the file in the previous release - clearing
+      # `require.cache` for it and requiring again reloads the very same file, and the
+      # page is served from the old release while the manifest beside it is the new one.
+      # resolve the link ourselves and key everything on the real path, so each release
+      # is its own entry and a rollback finds the one it left behind.
+      rdesv = fs.realpath-sync desv
       # true if js is not reloaded, instead loaded directly from pugcache
       # reload pug from file to cache if:
       #  - cache is explicitly disabled ( !lc.use-cache )
-      #  - not cached yet before ( !pugcache[desv] )
-      #  - cache is older than file ( mtime - pugcache[desv].mtime )
-      if !lc.use-cache or !pugcache[desv] or (mtime - pugcache[desv].mtime) > 0 =>
-        ret = pugcache[desv] = {js: reload(desv), mtime}
+      #  - not cached yet before ( !pugcache[rdesv] )
+      #  - cache is older than file ( mtime - pugcache[rdesv].mtime )
+      if !lc.use-cache or !pugcache[rdesv] or (mtime - pugcache[rdesv].mtime) > 0 =>
+        ret = pugcache[rdesv] = {js: reload(rdesv), mtime}
       else 
         lc.is-cached = true
-        ret = pugcache[desv]
+        ret = pugcache[rdesv]
       # js not available: no precompiled js. we have to render directly from source pug file.
       # cache with js - it's from pug cache. just escape to catch block
       if !ret.js => throw new Error('')
@@ -87,10 +95,14 @@ pug-view-engine = (options) ->
           fs-extra.ensure-dir path.dirname(desv)
             .then -> fsp.write-file desv, ret
             .then -> delete depcache[src]
-        .then -> pugcache{}[desv] <<< {js: reload(desv), mtime: lc.mtime}
+        .then ->
+          # see the note above: resolve the link now that the file is there, and cache
+          # under the real path.
+          rdesv := fs.realpath-sync desv
+          pugcache{}[rdesv] <<< {js: reload(rdesv), mtime: lc.mtime}
         .then ->
           # pass extapi ( i18n, intlbase, ... ) as in the precompiled branch above; otherwise the first render after a rebuild lacks them
-          ret = pugcache[desv].js({} <<< opt <<< {
+          ret = pugcache[rdesv].js({} <<< opt <<< {
             filename: src, basedir: opt.basedir, doctype: \html, compileDebug: false
           } <<< extapi)
           if lc.dev => log src, opt, (Date.now! - start-time), 'from pug', lc.is-cached

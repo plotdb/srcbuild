@@ -1,7 +1,17 @@
 # Change Log
 
-## master
+## v0.1.15
 
+ - bug fix:
+   - view engine: a `viewdir` that is a symlink now follows a swap. a deploy that keeps
+     `static` / `.view` out of version control points them at `.release/<id>/` and
+     swaps the link; node caches the request string -> resolved filename in
+     `Module._pathCache`, so clearing `require.cache` and requiring again reloaded the
+     file in the *previous* release - the page was served from the old release while
+     the manifest beside it was already the new one, until the server was restarted.
+     `desv` is resolved with `fs.realpathSync` before it is reloaded and used as the
+     `pugcache` key, so every release is its own entry and a rollback finds the one it
+     left behind. reported from the servebase side, with a regression test.
  - tweaks:
    - `npm audit fix`: semver 6.3.1 -> 6.3.2 ( ReDoS in range parsing ), browserify
      17.0.0 -> 17.0.1. 10 advisories down to 9 ( 4 low, 5 moderate ). the rest are

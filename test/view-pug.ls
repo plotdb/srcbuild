@@ -1,4 +1,4 @@
-require! <[fs path assert]>
+require! <[fs path assert pug fs-extra]>
 {test} = require 'node:test'
 viewengine = require '../src/view/pug'
 {quiet, tmpdir, write, touch} = require './aux'
@@ -48,3 +48,43 @@ test 'a dependency change is ignored when not in development', ->
       render src
     .then (html) ->
       assert.ok ~html.index-of('<div>'), "production keeps serving the built view: #html"
+
+# a deploy that keeps `static` / `.view` out of version control points them at
+# `.release/<id>/` and swaps the symlink. node caches the request string -> resolved
+# filename, so clearing `require.cache` after a swap used to reload the file in the
+# previous release: the page came from the old release while the manifest beside it
+# was already the new one.
+test 'a swapped view symlink serves the new release, not the previous one', ->
+  root = tmpdir!
+  render = mk root, \production
+  src = path.join(root, 'src/pug/index.pug')
+  write root, {'src/pug/index.pug': 'p v1\n'}
+  release = (id, v) ->
+    d = path.join(root, ".release/#id/.view")
+    fs-extra.ensure-dir-sync d
+    fn = path.join(d, 'index.js')
+    js = pug.compile-client "p #v", {compileDebug: false}
+    fs.write-file-sync fn, " (function() { #js; module.exports = template; })() "
+    # the built view must look newer than the source, or it is rebuilt from pug and
+    # the stale-module path is never reached.
+    touch fn
+  swap = (id) ->
+    lnk = path.join(root, '.view')
+    fs.symlink-sync path.join(root, ".release/#id/.view"), "#lnk.tmp"
+    fs.rename-sync "#lnk.tmp", lnk
+  release \r1, \v1
+  release \r2, \v2
+  swap \r1
+  Promise.resolve!
+    .then -> render src
+    .then (html) ->
+      assert.ok ~html.index-of('<p>v1</p>'), "first release: #html"
+      swap \r2
+      render src
+    .then (html) ->
+      assert.ok ~html.index-of('<p>v2</p>'), "after the swap the new release must be served: #html"
+      # rollback: the entry left behind for r1 is the one that must come back.
+      swap \r1
+      render src
+    .then (html) ->
+      assert.ok ~html.index-of('<p>v1</p>'), "rollback must serve the old release again: #html"
